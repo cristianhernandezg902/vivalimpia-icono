@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Vivalimpia</title>
+</head>
+<body>
+<script>
+  // Enlace para guardar el ícono: marca esta pestaña y pasa a la página principal, que es la dirección que guarda el iPhone.
+  try { sessionStorage.setItem('guardando', 'si'); } catch (e) { /* sin memoria: pasa derecho a la app */ }
+  location.replace('./' + location.hash);
+</script>
+</body>
+</html>

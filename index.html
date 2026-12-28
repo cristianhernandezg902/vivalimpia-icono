@@ -7,6 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Vivalimpia</title>
 <meta name="apple-mobile-web-app-title" content="Vivalimpia">
+<link rel="preconnect" href="https://script.google.com">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="512x512" href="icono-vivalimpia.png">
 <style>
@@ -22,16 +23,25 @@
 </style>
 </head>
 <body>
-<main>
+<main id="pagina" hidden>
   <img src="icono-vivalimpia.png" alt="Logo de Vivalimpia">
   <h1>Vivalimpia</h1>
   <p id="mensaje">Abriendo…</p>
   <div id="opciones" hidden>
     <a class="boton" id="entrar" href="#">Entrar a la app</a>
-    <div class="pasos"><b>Para dejar el ícono en tu iPhone</b>
+    <div class="pasos" id="pasos_iphone" hidden><b>Para dejar el ícono en tu iPhone</b>
       <ol>
         <li>Toca <b>Compartir</b> (el cuadrito con la flecha hacia arriba).</li>
         <li>Toca <b>Agregar a inicio</b>.</li>
+        <li>Si sale <b>Abrir como app web</b>, déjalo apagado.</li>
+        <li>Deja el nombre <b>Vivalimpia</b> y toca <b>Agregar</b>.</li>
+      </ol>
+    </div>
+    <div class="pasos" id="pasos_android" hidden><b>Para dejar el ícono en tu celular</b>
+      <ol>
+        <li>Toca los <b>tres puntos</b> de arriba a la derecha.</li>
+        <li>Toca <b>Agregar a la pantalla principal</b>.</li>
+        <li>Si te da a escoger, toca <b>Crear acceso directo</b>.</li>
         <li>Deja el nombre <b>Vivalimpia</b> y toca <b>Agregar</b>.</li>
       </ol>
     </div>
@@ -40,24 +50,38 @@
 <script>
   // Esta página es pública y por eso NO trae el enlace de la app: llega después del # en el enlace que comparte Vivalimpia
   // (lo que va después del # no se envía a ningún servidor). Aquí solo está su huella, para no abrir nunca otra dirección.
+  // Siempre pasa derecho a la app. Los pasos para guardar el ícono solo salen al llegar desde instalar.html, en esa misma pestaña.
   const HUELLA = 'ac3014e77b70aa6184ba92feb4d92c88d493c7554bd5d1b48e155d1cff6aa794';
-  const partes = /^#(abrir=)?([\w-]{40,120})$/.exec(location.hash);
+  const partes = /^#(?:abrir=)?([\w-]{40,120})$/.exec(location.hash);
   const mensaje = document.getElementById('mensaje');
+  const pagina = document.getElementById('pagina');
 
-  function enlaceMalo() { mensaje.textContent = 'Este enlace está incompleto. Pídele al Maestro el enlace para tu celular.'; }
+  function enlaceMalo() { pagina.hidden = false; mensaje.textContent = 'Este enlace está incompleto. Pídele al Maestro el enlace para tu celular.'; }
+  function guardando() { try { return sessionStorage.getItem('guardando') === 'si'; } catch (e) { return false; } }
+  function yaGuardado() { try { sessionStorage.removeItem('guardando'); } catch (e) { /* sin memoria */ } }
 
   async function empezar() {
     if (!partes) return enlaceMalo();
-    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(partes[2])));
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(partes[1])));
     if (Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('') !== HUELLA) return enlaceMalo();
-    const app = 'https://script.google.com/macros/s/' + partes[2] + '/exec';
-    // Desde el ícono: pasa derecho a la app.
-    if (partes[1]) return location.replace(app);
-    // Primera visita: deja la dirección lista para que el ícono que se guarde ahora entre derecho.
-    history.replaceState(null, '', '#abrir=' + partes[2]);
+    const app = 'https://script.google.com/macros/s/' + partes[1] + '/exec';
+    if (navigator.standalone || !guardando()) {
+      // Sin mostrar nada; si el internet está lento, a los 3 segundos dice que está abriendo.
+      setTimeout(function () { pagina.hidden = false; }, 3000);
+      return location.replace(app);
+    }
+    // Al salir a la pantalla de inicio (o entrar a la app) ya no se vuelven a mostrar los pasos.
+    document.addEventListener('visibilitychange', function () { if (document.hidden) yaGuardado(); });
+    const entrar = document.getElementById('entrar');
+    entrar.href = app;
+    entrar.addEventListener('click', yaGuardado);
+    // Un solo enlace para todos: cada celular ve sus pasos; en el computador solo sale el botón de entrar.
+    const android = /Android/i.test(navigator.userAgent), iphone = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    document.getElementById('pasos_android').hidden = !android;
+    document.getElementById('pasos_iphone').hidden = !iphone;
     mensaje.hidden = true;
-    document.getElementById('entrar').href = app;
     document.getElementById('opciones').hidden = false;
+    pagina.hidden = false;
   }
   empezar().catch(enlaceMalo);
 </script>
