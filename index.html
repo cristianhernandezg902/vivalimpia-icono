@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Vivalimpia</title>
+<meta name="apple-mobile-web-app-title" content="Vivalimpia">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icono-vivalimpia.png">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #e3efff; color: #0a2a5e;
+    font: 17px/1.5 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { box-sizing: border-box; width: 100%; max-width: 400px; padding: 24px; text-align: center; }
+  img { width: 150px; height: 150px; border-radius: 34px; }
+  h1 { font-size: 24px; margin: 14px 0 4px; }
+  a.boton { display: block; margin: 20px 0; padding: 15px; border-radius: 14px; background: #14478f; color: #fff; font-weight: 700; text-decoration: none; }
+  .pasos { background: #fff; border-radius: 16px; padding: 16px 18px; text-align: left; }
+  .pasos ol { margin: 6px 0 0; padding-left: 22px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <img src="icono-vivalimpia.png" alt="Logo de Vivalimpia">
+  <h1>Vivalimpia</h1>
+  <p id="mensaje">Abriendo…</p>
+  <div id="opciones" hidden>
+    <a class="boton" id="entrar" href="#">Entrar a la app</a>
+    <div class="pasos"><b>Para dejar el ícono en tu iPhone</b>
+      <ol>
+        <li>Toca <b>Compartir</b> (el cuadrito con la flecha hacia arriba).</li>
+        <li>Toca <b>Agregar a inicio</b>.</li>
+        <li>Deja el nombre <b>Vivalimpia</b> y toca <b>Agregar</b>.</li>
+      </ol>
+    </div>
+  </div>
+</main>
+<script>
+  // Esta página es pública y por eso NO trae el enlace de la app: llega después del # en el enlace que comparte Vivalimpia
+  // (lo que va después del # no se envía a ningún servidor). Aquí solo está su huella, para no abrir nunca otra dirección.
+  const HUELLA = 'ac3014e77b70aa6184ba92feb4d92c88d493c7554bd5d1b48e155d1cff6aa794';
+  const partes = /^#(abrir=)?([\w-]{40,120})$/.exec(location.hash);
+  const mensaje = document.getElementById('mensaje');
+
+  function enlaceMalo() { mensaje.textContent = 'Este enlace está incompleto. Pídele al Maestro el enlace para tu celular.'; }
+
+  async function empezar() {
+    if (!partes) return enlaceMalo();
+    const bytes = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(partes[2])));
+    if (Array.from(bytes, function (b) { return b.toString(16).padStart(2, '0'); }).join('') !== HUELLA) return enlaceMalo();
+    const app = 'https://script.google.com/macros/s/' + partes[2] + '/exec';
+    // Desde el ícono: pasa derecho a la app.
+    if (partes[1]) return location.replace(app);
+    // Primera visita: deja la dirección lista para que el ícono que se guarde ahora entre derecho.
+    history.replaceState(null, '', '#abrir=' + partes[2]);
+    mensaje.hidden = true;
+    document.getElementById('entrar').href = app;
+    document.getElementById('opciones').hidden = false;
+  }
+  empezar().catch(enlaceMalo);
+</script>
+</body>
+</html>
